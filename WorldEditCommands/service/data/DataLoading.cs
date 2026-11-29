@@ -17,7 +17,7 @@ public class DataLoading
 
   public static void LoadEntries()
   {
-    using var trace = SdcReloadTrace.Begin("WEC.DataLoading.LoadEntries", $"previousEntries={Data.Count}");
+    using var trace = SdcReloadTrace.Begin("WEC.DataLoading.LoadEntries", $"previousEntries={Data.Count} build={typeof(DataLoading).Module.ModuleVersionId}");
     if (!ZNet.instance) { trace.Complete("skip-no-world"); return; }
     Data.Clear();
     DataKeys.Clear();

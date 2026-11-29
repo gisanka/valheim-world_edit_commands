@@ -17,8 +17,8 @@ public class DataLoading
 
   public static void LoadEntries()
   {
-    if (!ZNet.instance)
-      return;
+    using var trace = SdcReloadTrace.Begin("WEC.DataLoading.LoadEntries", $"previousEntries={Data.Count}");
+    if (!ZNet.instance) { trace.Complete("skip-no-world"); return; }
     Data.Clear();
     DataKeys.Clear();
     ValueGroups.Clear();
@@ -28,16 +28,21 @@ public class DataLoading
     if (ProfilePath != GamePath)
       Yaml.LoadListsFromDirectory<DataYaml>(ProfilePath, "*.yaml", Collect);
 
+    trace.Mark($"read-yaml dtoCount={loaded.Count}");
     foreach (var entry in loaded)
       ValueGroups.Add(entry.Data, entry.File);
     if (ValueGroups.Count > 0)
       Log.Info($"Loaded {ValueGroups.Count} value groups.");
     // Entries need fully resolved value groups, so two passes are needed.
+    trace.Mark($"add-value-groups count={ValueGroups.Count}");
     ValueGroups.Resolve();
+    trace.Mark("resolve-value-groups");
     foreach (var entry in loaded)
       LoadEntry(entry.File, entry.Data);
+    trace.Mark($"build-data-entries count={Data.Count}");
     PrefabHelper.ClearCache();
     Log.Info($"Loaded {Data.Count} data entries.");
+    trace.Complete();
   }
 
   private static void LoadEntry(string file, DataYaml data)
@@ -53,6 +58,7 @@ public class DataLoading
   public static void Save(PlainDataEntry data, string name, bool profile, bool dump)
   {
     var path = Path.Combine(profile ? ProfilePath : GamePath, "data.yaml");
+    SdcReloadTrace.Write($"write=WEC.DataLoading.Save path={SdcReloadTrace.Quote(path)} profile={profile} dump={dump}");
     if (!File.Exists(path))
     {
       Directory.CreateDirectory(Path.GetDirectoryName(path));
